@@ -1,0 +1,21 @@
+FROM mcr.microsoft.com/dotnet/runtime:8.0 AS base
+WORKDIR /app
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY Directory.Build.props .
+COPY Directory.Packages.props .
+COPY MyApp.sln .
+COPY src/MyApp.SharedKernel/MyApp.SharedKernel.csproj src/MyApp.SharedKernel/
+COPY src/MyApp.Domain/MyApp.Domain.csproj src/MyApp.Domain/
+COPY src/MyApp.Application/MyApp.Application.csproj src/MyApp.Application/
+COPY src/MyApp.Infrastructure/MyApp.Infrastructure.csproj src/MyApp.Infrastructure/
+COPY src/MyApp.WorkerHost/MyApp.WorkerHost.csproj src/MyApp.WorkerHost/
+RUN dotnet restore src/MyApp.WorkerHost/MyApp.WorkerHost.csproj
+COPY src/ src/
+RUN dotnet publish src/MyApp.WorkerHost/MyApp.WorkerHost.csproj -c Release -o /app/publish --no-restore
+
+FROM base AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "MyApp.WorkerHost.dll"]
